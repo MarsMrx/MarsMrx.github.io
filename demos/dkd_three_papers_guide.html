@@ -2575,6 +2575,30 @@
   </div>
 
   <script>
+    (function ensureLocalThemeTokens() {
+      const cs = getComputedStyle(document.documentElement);
+      if (!cs.getPropertyValue('--primary').trim()) {
+        const fallback = {
+          '--background': '#F8FAFC',
+          '--card': '#FFFFFF',
+          '--border': '#CBD5E1',
+          '--card-border': '#E2E8F0',
+          '--foreground': '#0F172A',
+          '--muted-foreground': '#475569',
+          '--primary': '#0F3D6E',
+          '--primary-foreground': '#FFFFFF',
+          '--secondary': '#E2E8F0',
+          '--success': '#0F766E',
+          '--warning': '#D97706',
+          '--error': '#DC2626',
+          '--chart-1': '#2563EB',
+          '--chart-2': '#0284C7'
+        };
+        const rootStyle = document.documentElement.style;
+        Object.entries(fallback).forEach(([k, v]) => rootStyle.setProperty(k, v));
+      }
+    })();
+
     const PAPER_META = {
       paper1: {
         label: '论文一 · Zhao et al. (Scientific Reports, 2021)',
