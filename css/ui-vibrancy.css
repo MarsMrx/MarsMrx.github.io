@@ -1,0 +1,112 @@
+/* Wallpaper and glass surfaces for the Butterfly layout. */
+:root {
+  --vibrancy-wallpaper:
+    radial-gradient(ellipse at 3% 17%, #b8d8ff 0%, transparent 55%),
+    radial-gradient(ellipse at 93% 72%, #a8dcd9 0%, transparent 52%),
+    linear-gradient(135deg, #eff4fb, #f7f5ef 52%, #dbe8f6);
+  --vibrancy-glass: rgba(249, 252, 255, .46);
+  --vibrancy-nav: rgba(244, 250, 255, .65);
+  --vibrancy-paper: rgba(255, 255, 255, .86);
+  --vibrancy-tile: rgba(255, 255, 255, .31);
+  --vibrancy-tile-hover: rgba(255, 255, 255, .62);
+  --vibrancy-edge: rgba(65, 109, 150, .24);
+  --vibrancy-rim: rgba(255, 255, 255, .85);
+  --vibrancy-shadow: rgba(34, 70, 112, .13);
+  --vibrancy-frost: rgba(250, 253, 255, .35);
+  --vibrancy-frost-glint: rgba(255, 255, 255, .66);
+}
+
+[data-theme='dark'] {
+  --vibrancy-wallpaper:
+    radial-gradient(ellipse at 7% 4%, #274c89 0%, transparent 57%),
+    radial-gradient(ellipse at 96% 60%, #185467 0%, transparent 53%),
+    radial-gradient(ellipse at 27% 110%, #302857 0%, transparent 56%),
+    linear-gradient(146deg, #131e36, #0a1526 58%, #0b1d31);
+  --vibrancy-glass: rgba(13, 27, 47, .48);
+  --vibrancy-nav: rgba(13, 25, 43, .69);
+  --vibrancy-paper: rgba(16, 28, 45, .89);
+  --vibrancy-tile: rgba(145, 195, 248, .09);
+  --vibrancy-tile-hover: rgba(145, 195, 248, .18);
+  --vibrancy-edge: rgba(170, 210, 248, .23);
+  --vibrancy-rim: rgba(191, 223, 255, .20);
+  --vibrancy-shadow: rgba(2, 9, 23, .26);
+  --vibrancy-frost: rgba(30, 53, 80, .38);
+  --vibrancy-frost-glint: rgba(204, 230, 255, .2);
+}
+
+body {
+  background-image: var(--vibrancy-wallpaper);
+  background-attachment: fixed;
+}
+
+#page-header:is(.nav-fixed, .not-top-img) > #nav {
+  background: var(--vibrancy-nav);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 -1px 0 var(--vibrancy-rim), 0 5px 22px var(--vibrancy-shadow);
+}
+
+#aside-content .card-widget,
+#content-inner > #archive,
+#content-inner > #page:has(.showcase-grid) {
+  background: var(--vibrancy-glass);
+  border: 1px solid var(--vibrancy-edge);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--vibrancy-rim), 0 9px 25px var(--vibrancy-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+#page-header.full_page ~ #content-inner #recent-posts .recent-post-items > .recent-post-item:not(.ads-wrap) {
+  background:
+    radial-gradient(ellipse at 0 0, var(--vibrancy-frost-glint), transparent 68%) padding-box,
+    linear-gradient(var(--vibrancy-frost), var(--vibrancy-frost)) padding-box;
+  border: 1px solid var(--vibrancy-edge);
+  border-top-color: var(--vibrancy-rim);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 1px var(--vibrancy-rim), 0 8px 24px var(--vibrancy-shadow);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+#page-header.full_page ~ #content-inner #recent-posts .recent-post-items > .recent-post-item:not(.ads-wrap):is(:hover, :focus-within) {
+  border-color: var(--ui-accent);
+  box-shadow: inset 0 1px 0 var(--vibrancy-rim), 0 10px 28px var(--vibrancy-shadow);
+}
+
+#content-inner > #post {
+  background: var(--vibrancy-paper);
+  border: 1px solid var(--vibrancy-edge);
+  box-shadow: inset 0 1px 0 var(--vibrancy-rim), 0 9px 25px var(--vibrancy-shadow);
+}
+
+#article-container .showcase-card {
+  background: var(--vibrancy-tile);
+  border-color: var(--vibrancy-edge);
+  box-shadow: inset 0 1px 0 var(--vibrancy-rim);
+}
+
+#article-container .showcase-card:is(:hover, :focus-visible) {
+  background: var(--vibrancy-tile-hover);
+  border-color: var(--ui-accent);
+  box-shadow: inset 0 1px 0 var(--vibrancy-rim), 0 6px 20px var(--vibrancy-shadow);
+}
+
+#archive .archive-month::after {
+  border-color: var(--vibrancy-edge);
+}
+
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  #page-header.full_page ~ #content-inner #recent-posts .recent-post-items > .recent-post-item:not(.ads-wrap),
+  #aside-content .card-widget,
+  #content-inner > #archive,
+  #content-inner > #page:has(.showcase-grid) {
+    -webkit-backdrop-filter: blur(10px) saturate(130%);
+    backdrop-filter: blur(10px) saturate(130%);
+  }
+}

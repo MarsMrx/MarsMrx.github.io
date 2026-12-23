@@ -1,0 +1,450 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置 | MarsMrx's Blog</title><meta name="author" content="MarsMrx"><meta name="copyright" content="MarsMrx"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="针对 Windows 下 Codex 桌面版云端环境模型一直加载的问题，分析系统代理与进程级代理的工作机制，介绍三种解决方案，并提供兼容 MSIX 自动更新的 ChatGPT &#x2F; Codex 和 Antigravity 代理启动脚本。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置">
+<meta property="og:url" content="https://marsmrx.github.io/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&cloud-env/Codex-Cloud-Proxy-Windows/index.html">
+<meta property="og:site_name" content="MarsMrx&#39;s Blog">
+<meta property="og:description" content="针对 Windows 下 Codex 桌面版云端环境模型一直加载的问题，分析系统代理与进程级代理的工作机制，介绍三种解决方案，并提供兼容 MSIX 自动更新的 ChatGPT &#x2F; Codex 和 Antigravity 代理启动脚本。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://marsmrx.github.io/img/cat-icon.png">
+<meta property="article:published_time" content="2026-12-22T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-23T14:01:24.675Z">
+<meta property="article:author" content="MarsMrx">
+<meta property="article:tag" content="Codex">
+<meta property="article:tag" content="Clash Verge">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://marsmrx.github.io/img/cat-icon.png"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置",
+  "url": "https://marsmrx.github.io/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&cloud-env/Codex-Cloud-Proxy-Windows/",
+  "image": "https://marsmrx.github.io/img/cat-icon.png",
+  "datePublished": "2026-12-22T16:00:00.000Z",
+  "dateModified": "2026-12-23T14:01:24.675Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "MarsMrx",
+      "url": "https://MarsMrx.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon-cat.png"><link rel="canonical" href="https://marsmrx.github.io/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&amp;cloud-env/Codex-Cloud-Proxy-Windows/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: false,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><link rel="stylesheet" href="/css/ui-refresh.css"><link rel="stylesheet" href="/css/ui-vibrancy.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/cat-icon.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">28</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><a class="site-page" href="/paper/"><i class="fa-fw fas fa-file-alt"></i><span> Paper</span></a></div><div class="menus_item"><a class="site-page" href="/quote/"><i class="fa-fw fas fa-quote-left"></i><span> Quote</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> About</span></a></div><div class="menus_item"><a class="site-page" href="/showcase/"><i class="fa-fw fas fa-laptop-code"></i><span> 演示馆</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/banner_img.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">MarsMrx's Blog</span></a><a class="nav-page-title" href="/"><span class="site-name">解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><a class="site-page" href="/paper/"><i class="fa-fw fas fa-file-alt"></i><span> Paper</span></a></div><div class="menus_item"><a class="site-page" href="/quote/"><i class="fa-fw fas fa-quote-left"></i><span> Quote</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> About</span></a></div><div class="menus_item"><a class="site-page" href="/showcase/"><i class="fa-fw fas fa-laptop-code"></i><span> 演示馆</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-22T16:00:00.000Z" title="发表于 2026-12-23 00:00:00">2026-12-23</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-23T14:01:24.675Z" title="更新于 2026-12-23 22:01:24">2026-12-23</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%B7%A5%E5%85%B7%E6%8A%80%E6%9C%AF/">工具技术</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>最近在 Windows 上使用 ChatGPT &#x2F; Codex 桌面客户端时，遇到一个很奇怪的现象：本地环境能够正常使用，网页版的云端环境也没有问题，但切换到桌面版 Codex Cloud（Remote &#x2F; 云端环境）后，右下角却一直显示「Loading models」或「正在加载模型」，无法开始云端任务。</p>
+<p>经过几轮对照测试，发现这个问题在我的网络环境下与桌面应用的代理配置有关。类似的情况也出现在 Antigravity 的联网与登录过程中。本文记录排查思路、解决方案，以及一套不需要长期修改 Windows 环境变量的启动脚本。</p>
+<blockquote>
+<p>本文针对需要通过本地 HTTP 代理访问相关服务的 Windows 用户，使用 Clash Verge 作为示例。其他网络环境、客户端版本和代理软件可能有所不同。解决方案来自个人使用实践，并非 OpenAI 或 Google 官方修复程序。</p>
+</blockquote>
+<p><strong>快速阅读：</strong> 如果你也遇到网页版和 Local 正常、但桌面版 Cloud 一直加载的问题，可以直接看第 3 节选择一种解决方案。只想使用最终启动脚本的读者，可跳到第 5 节复制代码，再按第 6 节操作。第 4 节是脚本迭代过程，不是必须逐版执行的教程。</p>
+<h2 id="1-故障现象与排查"><a href="#1-故障现象与排查" class="headerlink" title="1. 故障现象与排查"></a>1. 故障现象与排查</h2><p>我的测试环境如下：</p>
+<ul>
+<li>Windows 桌面系统；</li>
+<li>ChatGPT &#x2F; Codex 桌面客户端（Microsoft Store 分发，采用 Windows 的 MSIX 应用包管理方式）；</li>
+<li>Antigravity 桌面客户端；</li>
+<li>Clash Verge（Mihomo 内核），系统代理已启用；</li>
+<li>本地 Mixed Port：<code>7897</code>。</li>
+</ul>
+<p>最初的对照结果如下：</p>
+<table>
+<thead>
+<tr>
+<th>测试场景</th>
+<th>测试结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Codex 网页端，使用 Cloud 环境</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>Codex 桌面端，使用 Local 环境</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>Codex 桌面端，使用 Cloud 环境</td>
+<td>模型一直加载</td>
+</tr>
+<tr>
+<td>ChatGPT 桌面端，普通 Chat &#x2F; Work</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>Codex 桌面端，注入代理变量后再启动</td>
+<td>Cloud 恢复正常</td>
+</tr>
+</tbody></table>
+<p>由于网页版可以正常创建云端任务，桌面端的本地模式也正常，因此没有必要优先重装软件、清除所有配置或重新创建云端环境。</p>
+<p>我先在 Windows 用户环境变量中配置了 HTTP &#x2F; HTTPS 代理，并启用了 Node.js 的环境变量代理支持。重启客户端后，Cloud 的模型列表恢复正常。随后删除永久环境变量，改为通过启动脚本临时传入代理配置，再次解决了加载问题。原生入口与代理脚本的对照测试也表明，在当时的环境下，原生启动无法可靠加载 Cloud，而代理启动可以。</p>
+<p>这些结果表明，显式配置代理是解决我这次故障的有效方法。不过，没有逐条网络日志就无法确定究竟是哪一个请求或 WebSocket 连接失败，也不能据此认定所有 Cloud 加载失败都由代理造成。</p>
+<h2 id="2-为什么网页版正常，而桌面版可能不正常？"><a href="#2-为什么网页版正常，而桌面版可能不正常？" class="headerlink" title="2. 为什么网页版正常，而桌面版可能不正常？"></a>2. 为什么网页版正常，而桌面版可能不正常？</h2><h3 id="2-1-系统代理与本地代理服务"><a href="#2-1-系统代理与本地代理服务" class="headerlink" title="2.1 系统代理与本地代理服务"></a>2.1 系统代理与本地代理服务</h3><p>Windows 的系统代理设置和 Clash Verge 本身是两个概念。系统代理可以理解为一份网络配置：告诉支持它的应用，应当把请求交给哪个代理服务。Clash Verge &#x2F; Mihomo 则负责实际接收、分流和转发连接。</p>
+<p>在我的电脑上，代理地址为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http://127.0.0.1:7897</span><br></pre></td></tr></table></figure>
+
+<p>Chrome、Edge 等浏览器通常会使用 Windows 系统代理（除非另有浏览器配置或管理策略），因此在我的环境下，网页版 ChatGPT 或 Codex 无需另外配置启动参数。</p>
+<p>桌面软件则可能同时包含界面渲染、Node.js、原生运行时等不同网络组件。一个组件能读取系统代理，不意味着其他组件也一定能读取。于是会出现普通聊天可以使用，而特定的云端接口或 WebSocket（双向通信协议，常用于长连接）无法正常建立连接的情况。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">网页版：浏览器 → 系统代理 → Clash → 目标服务</span><br><span class="line"></span><br><span class="line">桌面版：应用的各个网络组件</span><br><span class="line">          ├─ 正确读取代理 → Clash → 目标服务</span><br><span class="line">          └─ 未正确读取代理 → 连接可能失败</span><br></pre></td></tr></table></figure>
+
+<p>这也解释了为什么 ChatGPT 桌面端的 Chat、Work 正常，并不代表同一客户端内的 Codex Cloud 一定正常。</p>
+<h3 id="2-2-Rule-Global-模式为什么不一定能解决问题？"><a href="#2-2-Rule-Global-模式为什么不一定能解决问题？" class="headerlink" title="2.2 Rule &#x2F; Global 模式为什么不一定能解决问题？"></a>2.2 Rule &#x2F; Global 模式为什么不一定能解决问题？</h3><p>Clash 的 Rule（规则）和 Global（全局）模式，决定的是<strong>已经进入 Mihomo 的连接如何选择出口</strong>。</p>
+<ul>
+<li>Rule：按域名、IP 等规则匹配直连或代理策略。</li>
+<li>Global：由 GLOBAL 策略组统一选择出口。</li>
+</ul>
+<p>如果某个应用的连接根本没有通过系统代理或其他接管方式进入 Clash，仅仅将 Rule 切换为 Global 不一定有帮助。我的解决思路是先让相关应用的网络组件明确知道本地代理地址，再由 Clash 完成分流。日常使用仍然可以保持 Rule 模式。</p>
+<h2 id="3-三种解决办法"><a href="#3-三种解决办法" class="headerlink" title="3. 三种解决办法"></a>3. 三种解决办法</h2><p>针对这类代理配置问题，可以考虑下面三种方案。它们不需要同时使用，而是分别从 Windows 环境变量、Codex 自身配置和应用启动进程三个层面处理代理。</p>
+<p>核心代理变量的含义如下：</p>
+<table>
+<thead>
+<tr>
+<th>环境变量</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HTTP_PROXY</code></td>
+<td>为支持该变量的 HTTP 请求组件指定代理</td>
+</tr>
+<tr>
+<td><code>HTTPS_PROXY</code></td>
+<td>为支持该变量的 HTTPS 请求组件指定代理</td>
+</tr>
+<tr>
+<td><code>NODE_USE_ENV_PROXY</code></td>
+<td>让支持此机制的 Node.js 版本及相应网络 API 在启动时读取代理环境变量</td>
+</tr>
+</tbody></table>
+<p>以下示例使用 Clash Verge 的 HTTP &#x2F; Mixed Port 7897。Mixed Port 是同时支持 HTTP 代理与 SOCKS5 代理的本地端口，可在 Clash Verge 的设置中查看；其他用户应按实际端口修改。这里 <code>HTTPS_PROXY</code> 的值仍以 <code>http://</code> 开头，是因为本地代理本身使用 HTTP 代理协议，并不表示 HTTPS 目标网站降级为 HTTP。</p>
+<p>这些变量只影响支持它们的网络组件，并不强制系统的全部流量走代理。本文修改的是 Windows 本地客户端连接云端服务的方式，而不是远程 Cloud 工作环境内部的网络配置。</p>
+<h3 id="3-1-方案一：添加-Windows-用户级或系统级环境变量"><a href="#3-1-方案一：添加-Windows-用户级或系统级环境变量" class="headerlink" title="3.1 方案一：添加 Windows 用户级或系统级环境变量"></a>3.1 方案一：添加 Windows 用户级或系统级环境变量</h3><p>在 PowerShell 中执行以下三行命令：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">[<span class="type">Environment</span>]::SetEnvironmentVariable(<span class="string">&quot;HTTP_PROXY&quot;</span>, <span class="string">&quot;http://127.0.0.1:7897&quot;</span>, <span class="string">&quot;User&quot;</span>)</span><br><span class="line">[<span class="type">Environment</span>]::SetEnvironmentVariable(<span class="string">&quot;HTTPS_PROXY&quot;</span>, <span class="string">&quot;http://127.0.0.1:7897&quot;</span>, <span class="string">&quot;User&quot;</span>)</span><br><span class="line">[<span class="type">Environment</span>]::SetEnvironmentVariable(<span class="string">&quot;NODE_USE_ENV_PROXY&quot;</span>, <span class="string">&quot;1&quot;</span>, <span class="string">&quot;User&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>随后彻底退出并重新启动 ChatGPT &#x2F; Codex。必要时注销 Windows 后重新登录，使新启动的程序继承更新后的环境变量。</p>
+<p>这就是我最初采用并验证有效的方案。它配置简单，一次设置后不需要每次手动注入代理。</p>
+<p>其中 <code>User</code> 表示当前 Windows 用户。如果确实需要为整台电脑的用户设置环境变量，可以将第三个参数改为 <code>Machine</code>，但通常需要管理员权限，影响范围也更广，并不推荐仅为了 Codex 这样设置。</p>
+<p>这种方法的不足是其他新启动的程序也可能继承代理变量，例如 Python、Node.js 或其他开发工具。已有代理配置时，应先记录原值。想改用其他方案时，可以参照本文第 6 节撤销此次新增的用户级变量。</p>
+<h3 id="3-2-方案二：开启-Codex-的系统代理支持"><a href="#3-2-方案二：开启-Codex-的系统代理支持" class="headerlink" title="3.2 方案二：开启 Codex 的系统代理支持"></a>3.2 方案二：开启 Codex 的系统代理支持</h3><p>如果 Windows 已经通过 Clash Verge 配置了系统代理，还可以尝试 Codex 自身提供的实验性开关：</p>
+<figure class="highlight toml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[features]</span></span><br><span class="line"><span class="attr">respect_system_proxy</span> = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+
+<p>在 PowerShell 中打开用户级配置文件（如使用了自定义 CODEX_HOME，则应以实际配置目录为准）：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">notepad <span class="string">&quot;<span class="variable">$env:USERPROFILE</span>\.codex\config.toml&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>修改前先备份文件。如果已存在 <code>[features]</code> 区块，只需要在其中添加或更新 <code>respect_system_proxy = true</code>，不要重复创建同名区块。保存后彻底退出客户端，再通过 Windows 原生入口重新启动并测试 Cloud。</p>
+<p>根据 <a target="_blank" rel="noopener" href="https://learn.chatgpt.com/docs/enterprise/managed-configuration#use-the-system-proxy-for-native-client-requests">OpenAI 官方配置文档</a>，该配置默认关闭，开启后，支持此特性的 Codex 原生运行时会使用操作系统的代理配置。它只针对该运行时负责的网络请求，并不保证整个桌面客户端、插件或其他进程都走代理；也不能通过项目级配置启用。</p>
+<p>另一个名为 <code>system_proxy_fallback</code> 的功能默认已经开启，可以在部分登录和云端配置请求连接失败后尝试系统代理，不必为了本方案额外开启它。</p>
+<p>如果开关在实际版本中能够解决加载问题，就可以保留原生快捷方式，不再需要启动脚本。为了验证这项配置本身是否有效，测试时应先恢复早前新增的代理环境变量，并避免复用已经通过脚本启动的实例。<strong>不过，本次排查没有独立验证这个实验性开关能否解决我的 Cloud 加载问题</strong>，因此将它作为可尝试的替代方法，而非已确认的修复方案。测试不成功时，可以还原原来的配置。</p>
+<h3 id="3-3-方案三：通过启动脚本临时注入代理（本文采用）"><a href="#3-3-方案三：通过启动脚本临时注入代理（本文采用）" class="headerlink" title="3.3 方案三：通过启动脚本临时注入代理（本文采用）"></a>3.3 方案三：通过启动脚本临时注入代理（本文采用）</h3><p>相比长期设置用户级或系统级环境变量，我最终选择了为目标应用单独编写 <code>.cmd</code> 启动脚本。基本原理是在启动程序前设置当前进程的代理环境变量：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">set</span> &quot;HTTP_PROXY=http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&quot;</span><br><span class="line"><span class="built_in">set</span> &quot;HTTPS_PROXY=http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&quot;</span><br><span class="line"><span class="built_in">set</span> &quot;NODE_USE_ENV_PROXY=<span class="number">1</span>&quot;</span><br></pre></td></tr></table></figure>
+
+<p>通常情况下，子进程会继承父进程的环境变量（参见 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables">Microsoft Learn：Environment Variables</a>）。因此，可以让新启动的应用继承这些配置，而不修改 Windows 用户级或系统级环境变量。具体的应用激活机制可能影响继承结果，这也是第 4 节需要进一步调整启动方式的原因。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">双击 CMD 脚本</span><br><span class="line">    ↓</span><br><span class="line">检测本地代理服务</span><br><span class="line">    ↓</span><br><span class="line">在当前启动进程中设置代理变量</span><br><span class="line">    ↓</span><br><span class="line">启动目标应用</span><br><span class="line">    ↓</span><br><span class="line">应用及继承其环境的子进程使用相应配置</span><br></pre></td></tr></table></figure>
+
+<p>临时注入没有固定的有效天数，它与进程生命周期有关。程序彻底退出后，下次独立启动不会自动获得上一次注入的变量；所以如果需要这套配置，日常应通过脚本启动。仅关闭窗口而后台进程仍在运行时，也可能复用原来的进程和环境。</p>
+<h3 id="3-4-三种方案对比"><a href="#3-4-三种方案对比" class="headerlink" title="3.4 三种方案对比"></a>3.4 三种方案对比</h3><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>配置范围</th>
+<th>优点</th>
+<th>局限</th>
+<th>本次验证</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows 环境变量</td>
+<td>用户级 &#x2F; 系统级</td>
+<td>配置简单，可原生启动</td>
+<td>可能影响其他程序</td>
+<td>有效（用户级）</td>
+</tr>
+<tr>
+<td><code>respect_system_proxy</code></td>
+<td>Codex 原生运行时</td>
+<td>可保留原生启动入口，无需永久代理变量</td>
+<td>实验性功能，覆盖范围有限</td>
+<td>尚未独立验证</td>
+</tr>
+<tr>
+<td>启动脚本</td>
+<td>目标应用及继承变量的子进程</td>
+<td>按需注入，影响范围较小</td>
+<td>需通过脚本启动，可能需要适配应用更新</td>
+<td>临时注入有效，当前采用</td>
+</tr>
+</tbody></table>
+<p>对于只想解决 Codex 联网问题、又希望其他本地开发工具保持原有网络配置的用户，可以优先考虑应用自身代理配置或独立启动脚本。下面继续介绍我实际采用的脚本方案，以及在 MSIX 应用更新过程中遇到的问题。</p>
+<h2 id="4-ChatGPT-Codex-启动脚本的演进"><a href="#4-ChatGPT-Codex-启动脚本的演进" class="headerlink" title="4. ChatGPT &#x2F; Codex 启动脚本的演进"></a>4. ChatGPT &#x2F; Codex 启动脚本的演进</h2><p>确定采用进程级代理配置后，我最初参考 Antigravity 的启动方式，直接在 CMD 中设置代理环境变量，再启动 ChatGPT.exe。这个方案一开始确实解决了 Cloud 模型加载问题，但随着软件更新，又遇到了新的启动问题。</p>
+<h3 id="4-1-初版：固定-EXE-路径-临时代理"><a href="#4-1-初版：固定-EXE-路径-临时代理" class="headerlink" title="4.1 初版：固定 EXE 路径 + 临时代理"></a>4.1 初版：固定 EXE 路径 + 临时代理</h3><p>下面是最初使用的 ChatGPT &#x2F; Codex 启动脚本。当时软件安装在 D 盘，因此直接使用实际运行程序的完整路径。</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line"><span class="built_in">setlocal</span></span><br><span class="line"></span><br><span class="line">:: Codex installation <span class="built_in">path</span></span><br><span class="line"><span class="built_in">set</span> &quot;EXE=D:\WindowsApps\OpenAI.Codex_26.<span class="number">1201</span>.<span class="number">5006</span>.<span class="number">0</span>_x64__2p2nqsd0c76g0\app\ChatGPT.exe&quot;</span><br><span class="line"></span><br><span class="line">:: Detect Clash Verge proxy</span><br><span class="line"><span class="built_in">set</span> &quot;USEPROXY=<span class="number">0</span>&quot;</span><br><span class="line">netstat -ano | <span class="built_in">findstr</span> &quot;:<span class="number">7897</span>&quot; | <span class="built_in">findstr</span> /I &quot;LISTENING&quot; &gt;<span class="built_in">nul</span> <span class="number">2</span>&gt;&amp;<span class="number">1</span></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> <span class="keyword">errorlevel</span> <span class="number">1</span> <span class="built_in">set</span> &quot;USEPROXY=<span class="number">1</span>&quot;</span><br><span class="line"></span><br><span class="line">:: Inject temporary proxy variables</span><br><span class="line"><span class="keyword">if</span> &quot;<span class="variable">%USEPROXY%</span>&quot;==&quot;<span class="number">1</span>&quot; (</span><br><span class="line">    <span class="built_in">set</span> &quot;NODE_USE_ENV_PROXY=<span class="number">1</span>&quot;</span><br><span class="line">    <span class="built_in">set</span> &quot;HTTP_PROXY=http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&quot;</span><br><span class="line">    <span class="built_in">set</span> &quot;HTTPS_PROXY=http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&quot;</span><br><span class="line">    <span class="built_in">echo</span> [Codex] Proxy enabled.</span><br><span class="line">) <span class="keyword">else</span> (</span><br><span class="line">    <span class="built_in">echo</span> [Codex] Starting without proxy.</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">:: Launch Codex</span><br><span class="line"><span class="built_in">start</span> &quot;&quot; &quot;<span class="variable">%EXE%</span>&quot;</span><br><span class="line"></span><br><span class="line"><span class="built_in">endlocal</span></span><br></pre></td></tr></table></figure>
+
+<p>脚本逻辑很简单：先检查 Clash Verge 的 7897 端口是否处于监听状态，如果检测到代理，就设置三个进程级环境变量，最后通过 <code>start</code> 启动应用。这样既能恢复 Cloud 的正常加载，又无须保留 Windows 永久代理环境变量。</p>
+<blockquote>
+<p>这是用于记录排查过程的历史版本。路径是当时的实际安装位置，并非当前通用路径，不建议直接复制使用。最终版本见第 5 节。</p>
+</blockquote>
+<h3 id="4-2-第一次改进：动态查询-EXE-路径"><a href="#4-2-第一次改进：动态查询-EXE-路径" class="headerlink" title="4.2 第一次改进：动态查询 EXE 路径"></a>4.2 第一次改进：动态查询 EXE 路径</h3><p>第二天再次启动时，Windows 提示找不到指定文件。排查发现，ChatGPT &#x2F; Codex 采用 Microsoft Store &#x2F; MSIX 应用包分发方式，安装目录中包含版本号。软件自动更新之后，原本写死的 EXE 路径可能失效。</p>
+<p>例如，MSIX 应用的安装路径可能是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">C:\Program Files\WindowsApps\OpenAI.Codex_&lt;版本号&gt;_x64__2p2nqsd0c76g0\app\ChatGPT.exe</span><br></pre></td></tr></table></figure>
+
+<p>可以用以下 PowerShell 命令查询当前应用包：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-AppxPackage</span> <span class="literal">-Name</span> OpenAI.Codex |</span><br><span class="line">    <span class="built_in">Select-Object</span> Name, Version, InstallLocation</span><br></pre></td></tr></table></figure>
+
+<p>并用以下命令查看正在运行的可执行文件：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-Process</span> <span class="literal">-Name</span> ChatGPT <span class="literal">-ErrorAction</span> SilentlyContinue |</span><br><span class="line">    <span class="built_in">Select-Object</span> <span class="literal">-ExpandProperty</span> Path <span class="literal">-Unique</span></span><br></pre></td></tr></table></figure>
+
+<p>前者查询安装及注册信息，后者查询正在运行的进程。即使两者最终指向同一个 EXE，也不能说明不同启动入口具有完全相同的激活行为。</p>
+<p>为了解决版本更新后找不到文件的问题，第二版脚本将初版中固定的 <code>set &quot;EXE=...&quot;</code> 替换为下面这段代码，其余代理注入逻辑基本不变：</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">set</span> &quot;EXE=&quot;</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> /f &quot;usebackq delims=&quot; <span class="variable">%%i</span> <span class="keyword">in</span> (`powershell -NoProfile -Command &quot;$p = Get-AppxPackage -Name OpenAI.Codex; <span class="keyword">if</span> ($p) &#123; Join-<span class="built_in">Path</span> $p.InstallLocation &#x27;app\ChatGPT.exe&#x27; &#125;&quot;`) <span class="keyword">do</span> (</span><br><span class="line">    <span class="built_in">set</span> &quot;EXE=<span class="variable">%%i</span>&quot;</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> <span class="keyword">defined</span> EXE (</span><br><span class="line">    <span class="built_in">echo</span> [Codex] Installation <span class="keyword">not</span> found.</span><br><span class="line">    <span class="built_in">pause</span></span><br><span class="line">    <span class="keyword">exit</span> /b <span class="number">1</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> <span class="keyword">exist</span> &quot;<span class="variable">%EXE%</span>&quot; (</span><br><span class="line">    <span class="built_in">echo</span> [Codex] Executable <span class="keyword">not</span> found:</span><br><span class="line">    <span class="built_in">echo</span> <span class="variable">%EXE%</span></span><br><span class="line">    <span class="built_in">pause</span></span><br><span class="line">    <span class="keyword">exit</span> /b <span class="number">1</span></span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<p>这样每次执行脚本时都会动态查询当前注册的应用包安装位置，不再依赖具体版本号。</p>
+<h3 id="4-3-新的问题：直接启动-EXE-出现异常"><a href="#4-3-新的问题：直接启动-EXE-出现异常" class="headerlink" title="4.3 新的问题：直接启动 EXE 出现异常"></a>4.3 新的问题：直接启动 EXE 出现异常</h3><p>动态查询路径解决了文件找不到的问题，但经过后续更新，直接执行内部 EXE 又陆续出现任务栏图标异常、启动无响应等情况。与此同时，Windows 原生应用入口仍可以正常打开客户端。</p>
+<p>我进一步使用固定路径、不设置代理变量以及从 PowerShell 直接调用 EXE 等方式进行对照，仍复现了启动无响应。这说明当时的故障并不是简单修改 CMD 中的代理设置就能解决的。具体底层原因没有通过应用日志完全证实。</p>
+<p>另一种尝试是使用 <code>shell:AppsFolder</code> 按 AUMID（应用用户模型标识，Windows 用于识别应用的标识符）激活应用，但通过 Explorer 激活应用时不一定继承当前 CMD 的环境变量，无法作为已验证的代理启动方式。</p>
+<h3 id="4-4-最终改进：通过-App-Execution-Alias-启动"><a href="#4-4-最终改进：通过-App-Execution-Alias-启动" class="headerlink" title="4.4 最终改进：通过 App Execution Alias 启动"></a>4.4 最终改进：通过 App Execution Alias 启动</h3><p>因此，当前使用的脚本改为通过 MSIX 应用清单（Manifest）读取 <strong>App Execution Alias（应用执行别名）</strong>。它是一种由 Windows 注册的应用启动入口，可以避免直接依赖某个版本目录中的内部 EXE。与手工指定 AUMID 后通过 Explorer 激活不同，当前脚本利用执行别名创建进程，并传入环境变量和代理启动参数；这是本文最终采用的实现，而不是对所有 MSIX 应用通用的代理继承保证。</p>
+<p>整个启动脚本的演进过程可以概括为：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>启动方式</th>
+<th>解决的问题与局限</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>初版</td>
+<td>固定 EXE 路径 + 临时代理</td>
+<td>解决 Cloud 加载，但软件更新可能导致路径失效</td>
+</tr>
+<tr>
+<td>第二版</td>
+<td>动态查询 EXE 路径 + 临时代理</td>
+<td>适应版本更新，但直接启动仍可能异常</td>
+</tr>
+<tr>
+<td>当前版本</td>
+<td>动态读取 App Execution Alias + 临时代理</td>
+<td>不再直接调用版本目录中的内部 EXE，额外加入代理可用性与进程检查</td>
+</tr>
+</tbody></table>
+<p>第 5 节给出目前使用的完整启动脚本。</p>
+<h2 id="5-完整启动脚本"><a href="#5-完整启动脚本" class="headerlink" title="5. 完整启动脚本"></a>5. 完整启动脚本</h2><p>建议将脚本保存在一个固定目录，例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">%USERPROFILE%\software-start-script\</span><br><span class="line">├── ChatGPT-Proxy.cmd</span><br><span class="line">└── AntigravityProxy.cmd</span><br></pre></td></tr></table></figure>
+
+<h3 id="5-1-ChatGPT-Proxy-cmd"><a href="#5-1-ChatGPT-Proxy-cmd" class="headerlink" title="5.1 ChatGPT-Proxy.cmd"></a>5.1 ChatGPT-Proxy.cmd</h3><p>这是我目前使用的 ChatGPT &#x2F; Codex 启动脚本。它从注册的应用包中寻找执行别名、等待本地代理端口可用、检查当前会话是否已有 ChatGPT 进程，然后临时注入代理变量，通过执行别名启动应用。</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line"><span class="built_in">setlocal</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">set</span> &quot;POWERSHELL=<span class="variable">%SystemRoot%</span>\System32\WindowsPowerShell\v1.<span class="number">0</span>\powershell.exe&quot;</span><br><span class="line"></span><br><span class="line">&quot;<span class="variable">%POWERSHELL%</span>&quot; -NoLogo -NoProfile -Command ^</span><br><span class="line">    &quot;$ErrorActionPreference = &#x27;Stop&#x27;;&quot; ^</span><br><span class="line">    &quot;try &#123;&quot; ^</span><br><span class="line">    &quot;    $pkg = Get-AppxPackage -Name OpenAI.Codex | <span class="built_in">Sort</span>-Object Version -Descending | Select-Object -First <span class="number">1</span>;&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">if</span> (-<span class="keyword">not</span> $pkg) &#123; throw &#x27;ChatGPT (OpenAI.Codex) is <span class="keyword">not</span> installed <span class="keyword">for</span> this user.&#x27; &#125;&quot; ^</span><br><span class="line">    &quot;    $manifest = Get-AppxPackageManifest -Package $pkg;&quot; ^</span><br><span class="line">    &quot;    $app = $manifest.Package.Applications.Application | Where-Object Id -eq &#x27;App&#x27;;&quot; ^</span><br><span class="line">    &quot;    $alias = ($app.Extensions.Extension | Where-Object Category -eq &#x27;windows.appExecutionAlias&#x27;).AppExecutionAlias.ExecutionAlias.Alias;&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">if</span> (-<span class="keyword">not</span> $alias) &#123; throw &#x27;ChatGPT execution alias is missing from the MSIX manifest.&#x27; &#125;&quot; ^</span><br><span class="line">    &quot;    $aliasDirectory = Join-<span class="built_in">Path</span> $env:LOCALAPPDATA (&#x27;Microsoft\WindowsApps\&#x27; + $pkg.PackageFamilyName);&quot; ^</span><br><span class="line">    &quot;    $exe = Join-<span class="built_in">Path</span> $aliasDirectory $alias;&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">if</span> (-<span class="keyword">not</span> (Test-<span class="built_in">Path</span> -LiteralPath $exe -PathType Leaf)) &#123; throw (&#x27;ChatGPT execution alias <span class="keyword">not</span> found: &#x27; + $exe) &#125;&quot; ^</span><br><span class="line">    &quot;    $session = (Get-Process -Id $PID).SessionId;&quot; ^</span><br><span class="line">    &quot;    $proxyUrl = &#x27;http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&#x27;;&quot; ^</span><br><span class="line">    &quot;    Write-Host &#x27;[Codex] Checking Clash Verge on <span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>...&#x27;;&quot; ^</span><br><span class="line">    &quot;    $ready = $false;&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">for</span> ($attempt = <span class="number">0</span>; $attempt -lt <span class="number">15</span> -and -<span class="keyword">not</span> $ready; $attempt++) &#123;&quot; ^</span><br><span class="line">    &quot;        $client = New-Object System.<span class="built_in">Net</span>.Sockets.TcpClient;&quot; ^</span><br><span class="line">    &quot;        try &#123; $ready = $client.ConnectAsync(&#x27;<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>&#x27;, <span class="number">7897</span>).Wait(<span class="number">300</span>) &#125; catch &#123;&#125; finally &#123; $client.Dispose() &#125;&quot; ^</span><br><span class="line">    &quot;        <span class="keyword">if</span> (-<span class="keyword">not</span> $ready) &#123; <span class="built_in">Start</span>-Sleep -Seconds <span class="number">1</span> &#125;&quot; ^</span><br><span class="line">    &quot;    &#125;&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">if</span> (-<span class="keyword">not</span> $ready) &#123; throw &#x27;Clash Verge proxy is unavailable on <span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>. <span class="built_in">Start</span> Clash Verge and run this shortcut again.&#x27; &#125;&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">if</span> (Get-Process -Name ChatGPT -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session) &#123;&quot; ^</span><br><span class="line">    &quot;        throw &#x27;ChatGPT is already running. Quit it completely, including from the system tray, then run this shortcut again to apply the proxy.&#x27;;&quot; ^</span><br><span class="line">    &quot;    &#125;&quot; ^</span><br><span class="line">    &quot;    $env:NODE_USE_ENV_PROXY = &#x27;<span class="number">1</span>&#x27;;&quot; ^</span><br><span class="line">    &quot;    $env:HTTP_PROXY = $proxyUrl;&quot; ^</span><br><span class="line">    &quot;    $env:HTTPS_PROXY = $proxyUrl;&quot; ^</span><br><span class="line">    &quot;    $launch = New-Object System.Diagnostics.ProcessStartInfo;&quot; ^</span><br><span class="line">    &quot;    $launch.FileName = $exe;&quot; ^</span><br><span class="line">    &quot;    $launch.WorkingDirectory = Join-<span class="built_in">Path</span> $pkg.InstallLocation (Split-<span class="built_in">Path</span> -Parent $app.Executable);&quot; ^</span><br><span class="line">    &quot;    $launch.UseShellExecute = $false;&quot; ^</span><br><span class="line">    &quot;    $launch.Arguments = &#x27;--proxy-server=&#x27; + $proxyUrl;&quot; ^</span><br><span class="line">    &quot;    Write-Host (&#x27;[Codex] Starting with Clash Verge: &#x27; + $exe);&quot; ^</span><br><span class="line">    &quot;    $process = [System.Diagnostics.Process]::<span class="built_in">Start</span>($launch);&quot; ^</span><br><span class="line">    &quot;    <span class="keyword">if</span> ($process.WaitForExit(<span class="number">2000</span>)) &#123; throw (&#x27;ChatGPT exited during startup (<span class="keyword">exit</span> code &#x27; + $process.ExitCode + &#x27;).&#x27;) &#125;&quot; ^</span><br><span class="line">    &quot;&#125; catch &#123; Write-Host (&#x27;[Codex] &#x27; + $_.Exception.Message); <span class="keyword">exit</span> <span class="number">1</span> &#125;&quot;</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">errorlevel</span> <span class="number">1</span> (</span><br><span class="line">    <span class="built_in">pause</span></span><br><span class="line">    <span class="keyword">exit</span> /b <span class="number">1</span></span><br><span class="line">)</span><br><span class="line"><span class="keyword">exit</span> /b <span class="number">0</span></span><br></pre></td></tr></table></figure>
+
+<p>相比早期直接启动内部 EXE 的版本，这个脚本有几个重要变化：</p>
+<ul>
+<li>通过 <code>Get-AppxPackage</code> 和 <code>Get-AppxPackageManifest</code> 获取当前应用包及启动配置，不再写死版本号和安装磁盘；</li>
+<li>读取主应用 <code>App</code> 声明的 <code>windows.appExecutionAlias</code>，利用已注册的执行别名启动；</li>
+<li>使用 TCP 连接检查等待代理端口就绪。代理未就绪时停止启动并提示，而不是继续使用未注入代理的模式；</li>
+<li>发现当前 Windows 会话已有 ChatGPT 进程时，提示先退出应用，以减少单实例复用旧进程的干扰；</li>
+<li>通过环境变量和 <code>--proxy-server</code> 启动参数提供代理配置。后者面向支持该 Chromium &#x2F; Electron 参数的网络组件，但不保证覆盖所有请求；</li>
+<li>对启动初期的异常进行提示，避免脚本无声退出。</li>
+</ul>
+<p>TCP 检测只能说明本地端口可连接，不能证明节点或远端服务一定可用；启动后的短时间进程检查也不是 Cloud 功能成功的证明。脚本还依赖当前 MSIX 包继续声明相应的执行别名。如果将来应用包名称、Manifest 或 Windows 的别名注册方式发生变化，仍可能需要调整。</p>
+<h3 id="5-2-AntigravityProxy-cmd"><a href="#5-2-AntigravityProxy-cmd" class="headerlink" title="5.2 AntigravityProxy.cmd"></a>5.2 AntigravityProxy.cmd</h3><p>Antigravity 的安装路径相对固定，不需要专门查询 MSIX 应用包。因此可以直接检测 Clash 端口，按需设置 HTTP &#x2F; HTTPS 代理，然后启动 Antigravity。</p>
+<p>以下基于我当前使用的脚本，发布时补上了与末尾 <code>endlocal</code> 配对的 <code>setlocal</code>：</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line"><span class="built_in">setlocal</span></span><br><span class="line"><span class="built_in">set</span> &quot;EXE=<span class="variable">%LOCALAPPDATA%</span>\Programs\antigravity\Antigravity.exe&quot;</span><br><span class="line"><span class="built_in">set</span> &quot;USEPROXY=<span class="number">0</span>&quot;</span><br><span class="line"></span><br><span class="line">:: 检测 <span class="number">7897</span> 端口是否处于监听状态</span><br><span class="line">netstat -ano | <span class="built_in">findstr</span> &quot;:<span class="number">7897</span>&quot; | <span class="built_in">findstr</span> /I &quot;LISTENING&quot; &gt;<span class="built_in">nul</span> <span class="number">2</span>&gt;&amp;<span class="number">1</span></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> <span class="keyword">errorlevel</span> <span class="number">1</span> <span class="built_in">set</span> &quot;USEPROXY=<span class="number">1</span>&quot;</span><br><span class="line"></span><br><span class="line">:: 如果检测到代理，则设置环境变量</span><br><span class="line"><span class="keyword">if</span> &quot;<span class="variable">%USEPROXY%</span>&quot;==&quot;<span class="number">1</span>&quot; (</span><br><span class="line">    <span class="built_in">set</span> &quot;HTTP_PROXY=http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&quot;</span><br><span class="line">    <span class="built_in">set</span> &quot;HTTPS_PROXY=http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">7897</span>&quot;</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">:: 启动 Antigravity</span><br><span class="line"><span class="built_in">start</span> &quot;&quot; &quot;<span class="variable">%EXE%</span>&quot;</span><br><span class="line"><span class="built_in">endlocal</span></span><br></pre></td></tr></table></figure>
+
+<p>这里的行为与 ChatGPT 脚本略有不同：若没有发现监听端口，Antigravity 仍会启动，只是不额外设置代理变量（已有的环境变量仍可能被继承）。</p>
+<p><code>setlocal</code> &#x2F; <code>endlocal</code> 将 CMD 内的环境变量修改限定在脚本作用域内，不会清除已经创建的子进程所继承的变量。原始脚本只写了末尾的 <code>endlocal</code>，这里补齐了配对的 <code>setlocal</code>；这一行是发布前的静态修正，未在另一台 Windows 电脑上重新实测。此外，<code>netstat</code> 的监听检测不代表代理节点已经可用。如果需要更严谨的启动检查，可参考上一份脚本的 TCP 检测逻辑。</p>
+<p>Antigravity 在我的使用场景中只设置 HTTP &#x2F; HTTPS 代理就可以正常登录，因此没有盲目添加额外的 Node.js 参数。它的登录问题和 Codex Cloud 的模型加载问题属于相似的代理配置现象，并不代表两者的内部网络实现相同。</p>
+<h2 id="6-使用方法"><a href="#6-使用方法" class="headerlink" title="6. 使用方法"></a>6. 使用方法</h2><ol>
+<li>确认 Clash Verge 已启动，检查本机的 Mixed Port。如果不是 7897，统一替换所选脚本中所有的 <code>7897</code>（包括代理地址、端口检测和提示信息）；Antigravity 若安装在不同目录，还需要修改 EXE 路径。</li>
+<li>将第 5 节对应的完整代码复制到记事本。另存为时将文件类型选择为“所有文件”，填写对应的 <code>.cmd</code> 文件名（不要保存成 <code>.cmd.txt</code>）。</li>
+<li>完全退出目标应用，包括系统托盘里的后台实例；如果有正在运行的任务，先保存并等待任务结束。</li>
+<li>双击对应启动脚本。成功启动客户端不代表 Cloud 已恢复；进入原来无法加载的云端环境，确认模型列表出现，并尝试发起一条简单任务。Antigravity 则检查登录和联网功能。</li>
+<li>日常可以为脚本创建桌面快捷方式，方便启动。</li>
+</ol>
+<p>如果之前为了测试添加过 Windows 永久代理环境变量，可以先检查其配置：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">foreach</span> (<span class="variable">$name</span> <span class="keyword">in</span> <span class="string">&#x27;HTTP_PROXY&#x27;</span>,<span class="string">&#x27;HTTPS_PROXY&#x27;</span>,<span class="string">&#x27;NODE_USE_ENV_PROXY&#x27;</span>) &#123;</span><br><span class="line">    [<span class="type">PSCustomObject</span>]<span class="selector-tag">@</span>&#123;</span><br><span class="line">        Name    = <span class="variable">$name</span></span><br><span class="line">        <span class="keyword">Process</span> = [<span class="type">Environment</span>]::GetEnvironmentVariable(<span class="variable">$name</span>, <span class="string">&#x27;Process&#x27;</span>)</span><br><span class="line">        User    = [<span class="type">Environment</span>]::GetEnvironmentVariable(<span class="variable">$name</span>, <span class="string">&#x27;User&#x27;</span>)</span><br><span class="line">        Machine = [<span class="type">Environment</span>]::GetEnvironmentVariable(<span class="variable">$name</span>, <span class="string">&#x27;Machine&#x27;</span>)</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>只有在确认这些 User 级变量是此次排查新增、且其他工具不需要它们时，才可以移除；已有配置应当恢复原值而不是直接删除：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">[<span class="type">Environment</span>]::SetEnvironmentVariable(<span class="string">&#x27;HTTP_PROXY&#x27;</span>, <span class="variable">$null</span>, <span class="string">&#x27;User&#x27;</span>)</span><br><span class="line">[<span class="type">Environment</span>]::SetEnvironmentVariable(<span class="string">&#x27;HTTPS_PROXY&#x27;</span>, <span class="variable">$null</span>, <span class="string">&#x27;User&#x27;</span>)</span><br><span class="line">[<span class="type">Environment</span>]::SetEnvironmentVariable(<span class="string">&#x27;NODE_USE_ENV_PROXY&#x27;</span>, <span class="variable">$null</span>, <span class="string">&#x27;User&#x27;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>已经运行的进程可能仍然持有旧变量，因此需要彻底退出相关程序，必要时注销 Windows 后重新登录，再验证环境变量是否已经恢复。</p>
+<h2 id="7-如果仍然无法加载-Cloud"><a href="#7-如果仍然无法加载-Cloud" class="headerlink" title="7. 如果仍然无法加载 Cloud"></a>7. 如果仍然无法加载 Cloud</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>建议检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>网页版 Cloud 也无法使用</td>
+<td>网络、代理节点、账户或服务状态</td>
+</tr>
+<tr>
+<td>脚本提示代理端口不可用</td>
+<td>Clash 是否运行，实际 HTTP &#x2F; Mixed Port 是否正确</td>
+</tr>
+<tr>
+<td>代理端口可用，但 Cloud 仍加载失败</td>
+<td>Clash 连接记录中的目标域名、匹配规则和出口</td>
+</tr>
+<tr>
+<td>提示已存在 ChatGPT 进程</td>
+<td>彻底退出原有客户端后再启动，避免复用旧进程</td>
+</tr>
+<tr>
+<td>提示找不到应用执行别名</td>
+<td>检查应用包清单和 Windows 的“应用执行别名”设置</td>
+</tr>
+<tr>
+<td>开始菜单能启动，但直接调用内部 EXE 无响应</td>
+<td>优先使用受支持的应用入口，不要反复修改 WindowsApps 权限或盲目重装</td>
+</tr>
+</tbody></table>
+<p>可以用以下命令检查本地代理是否可建立 TCP 连接：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Test-NetConnection</span> <span class="literal">-ComputerName</span> <span class="number">127.0</span>.<span class="number">0.1</span> <span class="literal">-Port</span> <span class="number">7897</span></span><br></pre></td></tr></table></figure>
+
+<p>这里也只能验证本地端口的可达性。若怀疑网络规则或代理节点，应继续检查 Clash Verge 的 Connections 页面和实际请求是否成功。</p>
+<h2 id="8-总结"><a href="#8-总结" class="headerlink" title="8. 总结"></a>8. 总结</h2><p>这次问题实际上分为两个层面：</p>
+<ul>
+<li><strong>网络层面</strong>：网页版与桌面应用的代理机制可能不同。桌面端某些网络组件未正确使用系统代理时，Cloud 模型加载可能一直失败。通过启动脚本为应用临时传入代理配置，可以解决我遇到的这一类故障。</li>
+<li><strong>应用启动层面</strong>：ChatGPT &#x2F; Codex 在 Windows 上使用 MSIX 应用包管理。直接写死内部 EXE 路径容易受软件更新影响，动态查找应用执行别名是当前脚本采用的改进方向。</li>
+</ul>
+<p>最终，我们不需要长期给整个 Windows 用户环境设置代理变量，也无需为了云端加载问题反复重装软件。为需要额外代理配置的桌面客户端提供独立的启动入口，是一种更便于维护、也更容易排查问题的方案。</p>
+<p>对于能够直接访问云端服务的用户，通常无需增加这套代理配置。如果原生启动已经稳定正常，也没有必要特意使用脚本。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables">Microsoft Learn：Environment Variables</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/powershell/module/appx/get-appxpackage">Microsoft Learn：Get-AppxPackage</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/powershell/module/appx/get-appxpackagemanifest">Microsoft Learn：Get-AppxPackageManifest</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-extensions">Microsoft Learn：MSIX 桌面应用的打包扩展与 App Execution Alias</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.chatgpt.com/docs/enterprise/managed-configuration#use-the-system-proxy-for-native-client-requests">OpenAI：Managed configuration — Use the system proxy for native client requests</a></li>
+<li><a target="_blank" rel="noopener" href="https://nodejs.org/learn/http/enterprise-network-configuration">Node.js：Enterprise Network Configuration</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.electronjs.org/docs/latest/api/command-line-switches/">Electron：Supported Command Line Switches</a></li>
+<li><a target="_blank" rel="noopener" href="https://wiki.metacubex.one/en/config/general/">Mihomo：General Configuration</a></li>
+<li><a target="_blank" rel="noopener" href="https://wiki.metacubex.one/en/config/inbound/port/">Mihomo：Proxy Ports</a></li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://MarsMrx.github.io">MarsMrx</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://marsmrx.github.io/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&amp;cloud-env/Codex-Cloud-Proxy-Windows/">https://marsmrx.github.io/2026/12/23/工具/codex-ssh&amp;cloud-env/Codex-Cloud-Proxy-Windows/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://MarsMrx.github.io" target="_blank">MarsMrx's Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Codex/">Codex</a><a class="post-meta__tags" href="/tags/Clash-Verge/">Clash Verge</a></div><div class="post-share"><div class="social-share" data-image="/img/cat-icon.png" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&amp;cloud-env/codex-cli-desktop-ssh/" title="用 Codex CLI 和桌面版连接远程 Linux 服务器"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">用 Codex CLI 和桌面版连接远程 Linux 服务器</div></div><div class="info-2"><div class="info-item-1">在 Windows 上通过 Codex CLI 和桌面版连接远程 Linux 服务器的两种方式，涵盖 SSH 主机配置、远程项目接入，以及服务器无法直连 OpenAI 时的登录排查。</div></div></div></a><a class="pagination-related" href="/2026/11/10/25%E5%B9%B43-6%E6%9C%88%E5%A4%A7%E4%B8%89%E4%B8%8B/%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89/%E5%AE%9E%E9%AA%8C%E4%B8%80/" title="实验一：OpenCV 图像基础处理与轮廓特征提取"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">实验一：OpenCV 图像基础处理与轮廓特征提取</div></div><div class="info-2"><div class="info-item-1">【大三下25年3-6月】使用 OpenCV 完成图像灰度化、全局阈值、Otsu 与自适应阈值分割，结合 Canny 边缘检测、轮廓提取和最小外接矩形，对比不同图像处理方法的效果与适用场景。</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&cloud-env/codex-cli-desktop-ssh/" title="用 Codex CLI 和桌面版连接远程 Linux 服务器"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-23</div><div class="info-item-2">用 Codex CLI 和桌面版连接远程 Linux 服务器</div></div><div class="info-2"><div class="info-item-1">在 Windows 上通过 Codex CLI 和桌面版连接远程 Linux 服务器的两种方式，涵盖 SSH 主机配置、远程项目接入，以及服务器无法直连 OpenAI 时的登录排查。</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/cat-icon.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">MarsMrx</div><div class="author-info-description">的小窝U•ェ•*U
+</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">28</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/MarsMrx" target="_blank" title="Github"><i class="fab fa-github"></i></a><a class="social-icon" href="mailto:3536663251@qq.com" target="_blank" title="Email"><i class="fas fa-envelope"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content is-expand"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E6%95%85%E9%9A%9C%E7%8E%B0%E8%B1%A1%E4%B8%8E%E6%8E%92%E6%9F%A5"><span class="toc-text">1. 故障现象与排查</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%BD%91%E9%A1%B5%E7%89%88%E6%AD%A3%E5%B8%B8%EF%BC%8C%E8%80%8C%E6%A1%8C%E9%9D%A2%E7%89%88%E5%8F%AF%E8%83%BD%E4%B8%8D%E6%AD%A3%E5%B8%B8%EF%BC%9F"><span class="toc-text">2. 为什么网页版正常，而桌面版可能不正常？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E7%B3%BB%E7%BB%9F%E4%BB%A3%E7%90%86%E4%B8%8E%E6%9C%AC%E5%9C%B0%E4%BB%A3%E7%90%86%E6%9C%8D%E5%8A%A1"><span class="toc-text">2.1 系统代理与本地代理服务</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-Rule-Global-%E6%A8%A1%E5%BC%8F%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E4%B8%80%E5%AE%9A%E8%83%BD%E8%A7%A3%E5%86%B3%E9%97%AE%E9%A2%98%EF%BC%9F"><span class="toc-text">2.2 Rule &#x2F; Global 模式为什么不一定能解决问题？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E4%B8%89%E7%A7%8D%E8%A7%A3%E5%86%B3%E5%8A%9E%E6%B3%95"><span class="toc-text">3. 三种解决办法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E6%96%B9%E6%A1%88%E4%B8%80%EF%BC%9A%E6%B7%BB%E5%8A%A0-Windows-%E7%94%A8%E6%88%B7%E7%BA%A7%E6%88%96%E7%B3%BB%E7%BB%9F%E7%BA%A7%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F"><span class="toc-text">3.1 方案一：添加 Windows 用户级或系统级环境变量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E6%96%B9%E6%A1%88%E4%BA%8C%EF%BC%9A%E5%BC%80%E5%90%AF-Codex-%E7%9A%84%E7%B3%BB%E7%BB%9F%E4%BB%A3%E7%90%86%E6%94%AF%E6%8C%81"><span class="toc-text">3.2 方案二：开启 Codex 的系统代理支持</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E6%96%B9%E6%A1%88%E4%B8%89%EF%BC%9A%E9%80%9A%E8%BF%87%E5%90%AF%E5%8A%A8%E8%84%9A%E6%9C%AC%E4%B8%B4%E6%97%B6%E6%B3%A8%E5%85%A5%E4%BB%A3%E7%90%86%EF%BC%88%E6%9C%AC%E6%96%87%E9%87%87%E7%94%A8%EF%BC%89"><span class="toc-text">3.3 方案三：通过启动脚本临时注入代理（本文采用）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E4%B8%89%E7%A7%8D%E6%96%B9%E6%A1%88%E5%AF%B9%E6%AF%94"><span class="toc-text">3.4 三种方案对比</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-ChatGPT-Codex-%E5%90%AF%E5%8A%A8%E8%84%9A%E6%9C%AC%E7%9A%84%E6%BC%94%E8%BF%9B"><span class="toc-text">4. ChatGPT &#x2F; Codex 启动脚本的演进</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%88%9D%E7%89%88%EF%BC%9A%E5%9B%BA%E5%AE%9A-EXE-%E8%B7%AF%E5%BE%84-%E4%B8%B4%E6%97%B6%E4%BB%A3%E7%90%86"><span class="toc-text">4.1 初版：固定 EXE 路径 + 临时代理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E7%AC%AC%E4%B8%80%E6%AC%A1%E6%94%B9%E8%BF%9B%EF%BC%9A%E5%8A%A8%E6%80%81%E6%9F%A5%E8%AF%A2-EXE-%E8%B7%AF%E5%BE%84"><span class="toc-text">4.2 第一次改进：动态查询 EXE 路径</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E6%96%B0%E7%9A%84%E9%97%AE%E9%A2%98%EF%BC%9A%E7%9B%B4%E6%8E%A5%E5%90%AF%E5%8A%A8-EXE-%E5%87%BA%E7%8E%B0%E5%BC%82%E5%B8%B8"><span class="toc-text">4.3 新的问题：直接启动 EXE 出现异常</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E6%9C%80%E7%BB%88%E6%94%B9%E8%BF%9B%EF%BC%9A%E9%80%9A%E8%BF%87-App-Execution-Alias-%E5%90%AF%E5%8A%A8"><span class="toc-text">4.4 最终改进：通过 App Execution Alias 启动</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%AE%8C%E6%95%B4%E5%90%AF%E5%8A%A8%E8%84%9A%E6%9C%AC"><span class="toc-text">5. 完整启动脚本</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-ChatGPT-Proxy-cmd"><span class="toc-text">5.1 ChatGPT-Proxy.cmd</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-AntigravityProxy-cmd"><span class="toc-text">5.2 AntigravityProxy.cmd</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><span class="toc-text">6. 使用方法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%A6%82%E6%9E%9C%E4%BB%8D%E7%84%B6%E6%97%A0%E6%B3%95%E5%8A%A0%E8%BD%BD-Cloud"><span class="toc-text">7. 如果仍然无法加载 Cloud</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%80%BB%E7%BB%93"><span class="toc-text">8. 总结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-text">参考资料</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&amp;cloud-env/Codex-Cloud-Proxy-Windows/" title="解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置">解决 Windows 下 Codex Cloud 模型一直加载的问题：桌面应用的进程级代理配置</a><time datetime="2026-12-22T16:00:00.000Z" title="发表于 2026-12-23 00:00:00">2026-12-23</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/23/%E5%B7%A5%E5%85%B7/codex-ssh&amp;cloud-env/codex-cli-desktop-ssh/" title="用 Codex CLI 和桌面版连接远程 Linux 服务器">用 Codex CLI 和桌面版连接远程 Linux 服务器</a><time datetime="2026-12-22T16:00:00.000Z" title="发表于 2026-12-23 00:00:00">2026-12-23</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/25%E5%B9%B43-6%E6%9C%88%E5%A4%A7%E4%B8%89%E4%B8%8B/%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89/%E5%AE%9E%E9%AA%8C%E4%B8%80/" title="实验一：OpenCV 图像基础处理与轮廓特征提取">实验一：OpenCV 图像基础处理与轮廓特征提取</a><time datetime="2026-11-09T16:00:00.000Z" title="发表于 2026-11-10 00:00:00">2026-11-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/27/%E5%B7%A5%E5%85%B7/tampermonkey/tm%E5%A4%A7%E5%B7%9D%E5%AD%A6%E5%A0%82%E5%88%B7%E8%AF%BE%E5%8A%A9%E6%89%8B/" title="Tampermonkey 大川学堂刷课助手使用教程">Tampermonkey 大川学堂刷课助手使用教程</a><time datetime="2026-10-26T16:00:00.000Z" title="发表于 2026-10-27 00:00:00">2026-10-27</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/24/25%E5%B9%B43-6%E6%9C%88%E5%A4%A7%E4%B8%89%E4%B8%8B/MIS/chap0x0C/" title="实验十二 基于 boofuzz 的 CVE-2022-30024 漏洞发现实践｜MIS">实验十二 基于 boofuzz 的 CVE-2022-30024 漏洞发现实践｜MIS</a><time datetime="2026-10-23T16:40:00.000Z" title="发表于 2026-10-24 00:40:00">2026-10-24</time></div></div></div></div></div></div></main><footer id="footer" style="background-image: url(/img/banner_img.png);"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By MarsMrx</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.3"></script><script src="/js/main.js?v=5.5.3"></script><div class="js-pjax"></div><script src="/js/archive-collapse.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
